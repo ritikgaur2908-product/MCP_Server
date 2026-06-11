@@ -1,0 +1,31 @@
+# Secrets — NEVER commit these
+credentials.json
+token.json
+client_secret_*.json
+.env
+
+# Deployment docs (internal only)
+deployment-plan.md
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+Thumbs.db
+.DS_Store
