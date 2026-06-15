@@ -40,8 +40,11 @@ def create_email_draft(
     """
     service = build("gmail", "v1", credentials=creds)
 
+    # Determine if body is HTML
+    subtype = "html" if "<html" in body.lower() else "plain"
+    
     # Build the MIME message
-    message = MIMEText(body)
+    message = MIMEText(body, subtype)
     message["to"] = to
     message["subject"] = subject
 
