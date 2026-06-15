@@ -9,6 +9,9 @@ from googleapiclient.discovery import build
 from google.oauth2.credentials import Credentials
 
 
+def utf16_len(text: str) -> int:
+    return len(text.encode('utf-16-le')) // 2
+
 def parse_markdown(content: str, start_index: int) -> list:
     """
     Parses simple markdown into a list of Google Docs batchUpdate requests.
@@ -34,7 +37,7 @@ def parse_markdown(content: str, start_index: int) -> list:
                 "updateParagraphStyle": {
                     "range": {
                         "startIndex": current_index,
-                        "endIndex": current_index + len(text_to_insert)
+                        "endIndex": current_index + utf16_len(text_to_insert)
                     },
                     "paragraphStyle": {
                         "namedStyleType": "NORMAL_TEXT"
@@ -42,7 +45,7 @@ def parse_markdown(content: str, start_index: int) -> list:
                     "fields": "namedStyleType"
                 }
             })
-            current_index += len(text_to_insert)
+            current_index += utf16_len(text_to_insert)
             continue
 
         heading_level = 0
@@ -86,7 +89,7 @@ def parse_markdown(content: str, start_index: int) -> list:
                     "updateTextStyle": {
                         "range": {
                             "startIndex": current_index,
-                            "endIndex": current_index + len(text_to_insert)
+                            "endIndex": current_index + utf16_len(text_to_insert)
                         },
                         "textStyle": {
                             "bold": True
@@ -95,7 +98,7 @@ def parse_markdown(content: str, start_index: int) -> list:
                     }
                 })
                 
-            current_index += len(text_to_insert)
+            current_index += utf16_len(text_to_insert)
             
         # Add newline at the end of the line
         requests.append({
