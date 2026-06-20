@@ -16,7 +16,7 @@ from flask import Flask, request, jsonify
 
 from auth import get_credentials
 from docs_tool import append_to_doc
-from gmail_tool import create_email_draft
+from gmail_tool import create_email_draft, send_email
 
 # ─── App Setup ────────────────────────────────────────────────────────────────
 
@@ -153,6 +153,45 @@ def endpoint_create_email_draft():
         return jsonify({"error": f"Gmail API error: {e}"}), 500
 
 
+@app.route("/send_email", methods=["POST"])
+def endpoint_send_email():
+    """
+    Send an email from the authenticated user's Gmail.
+
+    Expects JSON: {"to": "...", "subject": "...", "body": "..."}
+    Requires authorization (API key in cloud, terminal approval locally).
+    """
+    data = request.get_json()
+
+    # Validate required fields
+    if not data or not all(k in data for k in ("to", "subject", "body")):
+        return jsonify({"error": "Missing required fields: to, subject, body"}), 400
+
+    to = data["to"]
+    subject = data["subject"]
+    body = data["body"]
+    payload = {"to": to, "subject": subject, "body": body}
+
+    authorized, reason = authorize_request("Send Email", payload)
+    if not authorized:
+        status_code = 401 if IS_CLOUD else 403
+        return jsonify({"error": reason}), status_code
+
+    try:
+        creds = get_credentials()
+        result = send_email(creds, to, subject, body)
+        return jsonify({
+            "status": "success",
+            "message": f"Email sent to {to}",
+            "message_id": result.get("id"),
+            "api_response": str(result),
+        })
+    except FileNotFoundError as e:
+        return jsonify({"error": str(e)}), 500
+    except Exception as e:
+        return jsonify({"error": f"Gmail API error: {e}"}), 500
+
+
 # ─── Health Check ─────────────────────────────────────────────────────────────
 
 
@@ -176,6 +215,13 @@ def root():
                 "method": "POST",
                 "path": "/create_email_draft",
                 "description": "Create a Gmail draft email",
+                "params": ["to", "subject", "body"],
+            },
+            {
+                "name": "send_email",
+                "method": "POST",
+                "path": "/send_email",
+                "description": "Send an email directly",
                 "params": ["to", "subject", "body"],
             },
         ],

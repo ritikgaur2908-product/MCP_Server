@@ -60,3 +60,38 @@ def create_email_draft(
     ).execute()
 
     return draft
+
+def send_email(
+    creds: Credentials,
+    to: str,
+    subject: str,
+    body: str,
+) -> dict:
+    """
+    Send an email directly from the user's Gmail account.
+
+    Constructs a MIME message, base64url-encodes it, and uses the
+    Gmail API messages.send endpoint to send it.
+    """
+    service = build("gmail", "v1", credentials=creds)
+
+    # Determine if body is HTML
+    subtype = "html" if "<html" in body.lower() else "plain"
+    
+    # Build the MIME message
+    message = MIMEText(body, subtype)
+    message["to"] = to
+    message["subject"] = subject
+
+    # Encode to base64url format as required by the Gmail API
+    raw_message = base64.urlsafe_b64encode(
+        message.as_bytes()
+    ).decode("utf-8")
+
+    # Send the email
+    sent_message = service.users().messages().send(
+        userId="me",
+        body={"raw": raw_message},
+    ).execute()
+
+    return sent_message
